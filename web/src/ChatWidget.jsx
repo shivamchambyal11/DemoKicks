@@ -7,6 +7,7 @@ const QUICK_REPLIES = [
   'Where is my order?',
   'How long does a refund take?',
   'Which size should I order in AeroRun?',
+  'I want to cancel my order',
 ]
 const MAX_CHARS = 500 // keep in sync with GUARD_MAX_QUESTION_CHARS on the server
 const SUPPORT_EMAIL = 'support@demokicks.example'

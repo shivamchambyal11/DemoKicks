@@ -2,11 +2,19 @@ const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 // '' means same origin: in production FastAPI will serve both this UI and /api.
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 const TIMEOUT_MS = 30_000
-
+const API_KEY = import.meta.env.VITE_API_KEY ?? ''
 export const IS_MOCK = USE_MOCK
 
 export function sendMessage(message, sessionId) {
   return USE_MOCK ? mockReply(message, sessionId) : realReply(message, sessionId)
+}
+export async function getStatus(sessionId) {
+  if (USE_MOCK || !sessionId) return { status: 'idle' }
+  const response = await fetch(`${API_BASE}/api/status/${encodeURIComponent(sessionId)}`, {
+    headers: { 'X-API-Key': API_KEY },
+  })
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  return response.json()
 }
 
 async function realReply(message, sessionId) {
@@ -15,7 +23,7 @@ async function realReply(message, sessionId) {
   try {
     const response = await fetch(`${API_BASE}/api/chat`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': API_KEY },
       body: JSON.stringify({ message, session_id: sessionId }),
       signal: controller.signal,
     })

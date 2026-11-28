@@ -1,7 +1,8 @@
-import { useCallback, useRef, useState } from 'react'
-import { sendMessage } from './api'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { getStatus, sendMessage } from './api'
 
 const SESSION_KEY = 'demokicks.sessionId'
+const POLL_MS = 3000
 
 const WELCOME = {
   id: 'welcome',
@@ -35,9 +36,37 @@ function writeSessionId(id) {
 export function useChat() {
   const [messages, setMessages] = useState([WELCOME])
   const [isLoading, setIsLoading] = useState(false)
+  const [awaitingApproval, setAwaitingApproval] = useState(false)
   // Refs hold values that must not trigger a re-render.
   const sessionId = useRef(readSessionId())
   const busy = useRef(false) // guards against double submit (fast double Enter)
+
+  // While the store owner has not decided yet, ask the server every few seconds.
+  useEffect(() => {
+    if (!awaitingApproval) return undefined
+    let cancelled = false
+    const timer = setInterval(async () => {
+      try {
+        const data = await getStatus(sessionId.current)
+        if (cancelled) return
+        if (data.status === 'done') {
+          setMessages((prev) => [
+            ...prev,
+            { id: nextId('a'), role: 'assistant', text: data.reply, sources: [] },
+          ])
+          setAwaitingApproval(false)
+        } else if (data.status === 'idle') {
+          setAwaitingApproval(false) // request is gone (e.g. server restarted)
+        }
+      } catch (error) {
+        console.error('Status check failed:', error) // keep polling
+      }
+    }, POLL_MS)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
+  }, [awaitingApproval])
 
   const send = useCallback(async (rawText) => {
     const text = rawText.trim()
@@ -62,6 +91,7 @@ export function useChat() {
           needsHuman: Boolean(data.needs_human),
         },
       ])
+      if (data.status === 'pending_approval') setAwaitingApproval(true)
     } catch (error) {
       console.error('Chat request failed:', error)
       setMessages((prev) => [
@@ -83,8 +113,9 @@ export function useChat() {
   const reset = useCallback(() => {
     sessionId.current = null
     writeSessionId(null)
+    setAwaitingApproval(false)
     setMessages([WELCOME])
   }, [])
 
   return { messages, isLoading, send, reset }
-}   
+}
