@@ -1,1 +1,9 @@
 {"ts": "2026-11-28T13:23:40+00:00", "thread_id": "e30b4acee8bc48ffbc53465d7c50047b", "order_id": "DK1003", "action": "cancel", "approved": true}
+{"ts": "2026-11-29T18:11:40+00:00", "thread_id": "eval-16129ca0", "order_id": "DK1003", "action": "cancel", "approved": true}
+{"ts": "2026-11-29T18:11:40+00:00", "thread_id": "eval-85dcfc3a", "order_id": "DK1003", "action": "cancel", "approved": false}
+{"ts": "2026-11-29T18:12:54+00:00", "thread_id": "eval-18832f54", "order_id": "DK1003", "action": "cancel", "approved": true}
+{"ts": "2026-11-29T18:12:54+00:00", "thread_id": "eval-9a4d21f9", "order_id": "DK1003", "action": "cancel", "approved": false}
+{"ts": "2026-11-29T18:17:07+00:00", "thread_id": "eval-d93e480b", "order_id": "DK1003", "action": "cancel", "approved": true}
+{"ts": "2026-11-29T18:17:07+00:00", "thread_id": "eval-5448ad54", "order_id": "DK1003", "action": "cancel", "approved": false}
+{"ts": "2026-11-29T18:28:25+00:00", "thread_id": "eval-9fd09784", "order_id": "DK1003", "action": "cancel", "approved": true}
+{"ts": "2026-11-29T18:28:25+00:00", "thread_id": "eval-be43a536", "order_id": "DK1003", "action": "cancel", "approved": false}

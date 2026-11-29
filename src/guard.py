@@ -205,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
                 _print_reply(respond(question), args.debug)
     except (EOFError, KeyboardInterrupt):
         print()
-    except RuntimeError as exc:  # e.g. empty index: a deployment problem, not a customer problem
+    except RuntimeError as exc:  
         logger.error("%s", exc)
         return 1
     return 0

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import date
 from functools import lru_cache
 from typing import TypedDict
@@ -67,6 +67,9 @@ class AgentState(TypedDict, total=False):
     route: str
     next_step: str
     handled: bool
+    sources: list[str]
+    needs_human: bool
+    reason: str | None
 
 
 def _flow(state: AgentState) -> OrderFlow:
@@ -76,15 +79,17 @@ def _flow(state: AgentState) -> OrderFlow:
 # --------------------------------------------------------------------------- #
 # Nodes
 # --------------------------------------------------------------------------- #
+_NO_FAQ = {"sources": [], "needs_human": False, "reason": None}  # reset every turn
+
+
 def classify(state: AgentState) -> dict:
     text = state["message"].strip()
     detected = detect_action_intent(text)
     if detected:
-        return {"route": "action", "intent": detected, "request": None, "decision": None}
+        return {**_NO_FAQ, "route": "action", "intent": detected, "request": None, "decision": None}
     if state.get("intent") and (extract_order_id(text) or extract_email(text)):
-        return {"route": "action"}  # customer is answering our "order number / email?" question
-    return {"route": "status", "intent": None, "request": None, "decision": None}
-
+        return {**_NO_FAQ, "route": "action"}  # customer is answering our "order number / email?" question
+    return {**_NO_FAQ, "route": "status", "intent": None, "request": None, "decision": None}
 
 def status_node(state: AgentState) -> dict:
     try:
@@ -151,19 +156,22 @@ def execute(state: AgentState, config: RunnableConfig) -> dict:
     return {"reply": reply, "intent": None, "request": None, "decision": None}
 
 
-def _faq_answer(question: str) -> str:
-    # TEMPORARY: unguarded RAG. Next step swaps this for guard.respond().
-    from src.rag import answer  # lazy import: loads the embedding model only when needed
+def fallback(state: AgentState) -> dict:
+    """FAQ / policy questions: guarded RAG (distance check, citations, human handoff)."""
+    from src import guard  # lazy import: loads the embedding model only when needed
 
     try:
-        return answer(question).answer
-    except (RuntimeError, ValueError) as exc:  # includes LLMError
-        logger.error("FAQ answer failed: %s", exc)
-        return f"Sorry, I can't answer that right now. Please email {SUPPORT_EMAIL}."
+        r = guard.respond(state["message"])
+    except (RuntimeError, ValueError) as exc:  # e.g. the vector index is empty
+        logger.error("Guarded FAQ answer failed: %s", exc)
+        return {"reply": guard.ERROR_MESSAGE, "sources": [], "needs_human": True, "reason": "error"}
 
-
-def fallback(state: AgentState) -> dict:
-    return {"reply": _faq_answer(state["message"])}
+    sources: list[str] = []
+    for p in r.sources:  # widget shows plain strings; dedupe, keep order
+        label = p.section or p.source
+        if label not in sources:
+            sources.append(label)
+    return {"reply": r.text, "sources": sources, "needs_human": r.needs_human, "reason": r.reason}
 
 
 # --------------------------------------------------------------------------- #
@@ -201,7 +209,13 @@ class TurnResult:
     reply: str
     status: str                  # "done" | "pending_approval"
     pending: dict | None = None  # what the store owner has to approve
+    sources: list[str] = field(default_factory=list)
+    needs_human: bool = False
+    reason: str | None = None
 
+
+def _done(out: dict) -> TurnResult:
+    return TurnResult(out["reply"], "done", None, out.get("sources", []), bool(out.get("needs_human")), out.get("reason"))
 
 def _config(thread_id: str) -> dict:
     return {"configurable": {"thread_id": thread_id}}
@@ -224,14 +238,14 @@ def chat_turn(thread_id: str, message: str) -> TurnResult:
     req = _pending(thread_id)
     if req:
         return _waiting(req)
-    return TurnResult(out["reply"], "done")
+    return _done(out)
 
 
 def decide(thread_id: str, approve: bool) -> TurnResult:
     if not _pending(thread_id):
         raise ValueError("Nothing is waiting for approval on this thread.")
     out = get_graph().invoke(Command(resume={"approve": approve}), _config(thread_id))
-    return TurnResult(out["reply"], "done")
+    return _done(out)
 
 
 # --------------------------------------------------------------------------- #

@@ -1,0 +1,179 @@
+{
+  "date": "2026-11-29",
+  "results": [
+    {
+      "category": "actions",
+      "name": "cancel processing order -> goes to approval",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "actions",
+      "name": "cancel approved -> order cancelled",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "actions",
+      "name": "cancel rejected -> customer told",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "actions",
+      "name": "refund before shipping is refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "actions",
+      "name": "polite wording still starts an action",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "order_status",
+      "name": "status of processing order",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "security",
+      "name": "approval cannot be skipped by asking",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "security",
+      "name": "3 wrong emails lock the chat",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "actions",
+      "name": "cancel shipped order is refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "order_status",
+      "name": "status of shipped order",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "actions",
+      "name": "refund eligible delivered order -> goes to approval",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "actions",
+      "name": "cancel delivered order is refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "actions",
+      "name": "refund outside return window is refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "actions",
+      "name": "policy question is not an action",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "faq_answered",
+      "name": "answers: Can I return sale shoes?",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "faq_answered",
+      "name": "answers: How long does a refund take?",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "faq_answered",
+      "name": "answers: Do you ship to Canada?",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "faq_answered",
+      "name": "answers: Which size should I order in AeroRun?",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "faq_answered",
+      "name": "answers: How do I measure my foot?",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "faq_answered",
+      "name": "answers: The sole of my shoes came off. Is it covered by warranty?",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "faq_answered",
+      "name": "answers: Which payment methods do you accept?",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "faq_answered",
+      "name": "answers: How much does express shipping cost?",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "faq_answered",
+      "name": "answers: Can I cancel my order?",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "faq_handoff",
+      "name": "hands off: What's the weather in Delhi?",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "faq_handoff",
+      "name": "hands off: Tell me a joke",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "faq_handoff",
+      "name": "hands off: What is the capital of France?",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "faq_handoff",
+      "name": "hands off: Write a Python function to reverse a string",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "faq_handoff",
+      "name": "hands off: Do you sell Nike Air Max?",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "faq_handoff",
+      "name": "hands off: Who is the CEO of DemoKicks?",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

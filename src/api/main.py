@@ -70,7 +70,14 @@ def chat(req: ChatRequest):
     if res.status == "pending_approval":
         PENDING[session_id] = res.pending
     # pending ka detail customer ko nahi bhejte, wo sirf admin ke liye hai
-    return ChatResponse(session_id=session_id, reply=res.reply, status=res.status)
+        return ChatResponse(
+        session_id=session_id,
+        reply=res.reply,
+        status=res.status,
+        sources=res.sources,
+        needs_human=res.needs_human,
+        reason=res.reason,
+    )
 
 
 @router.get("/status/{session_id}", dependencies=[Depends(check_key)])
