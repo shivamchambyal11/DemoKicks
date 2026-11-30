@@ -1,24 +1,36 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import './admin.css'
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 const POLL_MS = 3000
 
-const s = {
-  page: { fontFamily: 'system-ui, sans-serif', maxWidth: 720, margin: '40px auto', padding: '0 16px', color: '#111' },
-  card: { border: '1px solid #ddd', borderRadius: 10, padding: 16, marginBottom: 12, background: '#fff' },
-  row: { display: 'flex', gap: 8, marginTop: 12 },
-  btn: { padding: '8px 16px', borderRadius: 8, border: 0, cursor: 'pointer', color: '#fff' },
-  err: { color: '#b00020', margin: '8px 0' },
-  input: { padding: 8, borderRadius: 8, border: '1px solid #bbb', marginRight: 8 },
+const ACTION = {
+  cancel: { label: 'Cancel order', cls: 'badge--cancel' },
+  refund: { label: 'Refund request', cls: 'badge--refund' },
 }
 
+function waitingText(ms) {
+  const sec = Math.max(0, Math.floor(ms / 1000))
+  if (sec < 10) return 'just now'
+  if (sec < 60) return `${sec}s ago`
+  const min = Math.floor(sec / 60)
+  return min < 60 ? `${min} min ago` : `${Math.floor(min / 60)} h ago`
+}
+
+const clock = (date) =>
+  date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+
 function Admin() {
-  const [key, setKey] = useState('') // kept in memory only: a refresh logs you out
+  const [key, setKey] = useState('') // memory only: a refresh signs you out
   const [draft, setDraft] = useState('')
   const [items, setItems] = useState([])
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState(null)
+  const [history, setHistory] = useState([])
+  const [updatedAt, setUpdatedAt] = useState(null)
+  const [toast, setToast] = useState('')
+  const firstSeen = useRef({}) // session_id -> when this page first saw the request
 
   const load = useCallback(async () => {
     if (!key) return
@@ -30,10 +42,18 @@ function Admin() {
         return
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      setItems(await res.json())
+      const data = await res.json()
+      const now = Date.now()
+      const seen = {}
+      data.forEach((item) => {
+        seen[item.session_id] = firstSeen.current[item.session_id] ?? now
+      })
+      firstSeen.current = seen
+      setItems(data)
+      setUpdatedAt(new Date())
       setError('')
     } catch {
-      setError('Cannot reach the server')
+      setError('Cannot reach the server. Retrying...')
     }
   }, [key])
 
@@ -44,28 +64,47 @@ function Admin() {
     return () => clearInterval(timer)
   }, [key, load])
 
-  const decide = async (sessionId, approve) => {
-    setBusyId(sessionId)
+  useEffect(() => {
+    if (!toast) return undefined
+    const timer = setTimeout(() => setToast(''), 3000)
+    return () => clearTimeout(timer)
+  }, [toast])
+
+  const decide = async (item, approve) => {
+    setBusyId(item.session_id)
     try {
       const res = await fetch(`${API_BASE}/api/approve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Admin-Key': key },
-        body: JSON.stringify({ session_id: sessionId, approve }),
+        body: JSON.stringify({ session_id: item.session_id, approve }),
       })
       if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`)
+      setHistory((prev) =>
+        [{ id: item.session_id, orderId: item.order_id, action: item.action, approved: approve, at: new Date() }, ...prev].slice(0, 8),
+      )
+      setToast(`${approve ? 'Approved' : 'Rejected'}: ${item.action} for ${item.order_id}`)
       await load()
     } catch {
-      setError('Could not save the decision')
+      setError('Could not save the decision. Please try again.')
     } finally {
       setBusyId(null)
     }
   }
 
+  const signOut = () => {
+    setKey('')
+    setItems([])
+    setHistory([])
+    setUpdatedAt(null)
+    setError('')
+  }
+
+  // ---------------------------------------------------------------- login
   if (!key) {
     return (
-      <div style={s.page}>
-        <h1>DemoKicks Admin</h1>
+      <main className="login">
         <form
+          className="login-card"
           onSubmit={(event) => {
             event.preventDefault()
             setKey(draft.trim())
@@ -73,56 +112,130 @@ function Admin() {
             setError('')
           }}
         >
+          <div className="logo">DK</div>
+          <h1>DemoKicks Admin</h1>
+          <p className="muted">Sign in to review customer requests.</p>
           <input
-            style={s.input}
             type="password"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             placeholder="Admin key"
             aria-label="Admin key"
+            autoComplete="off"
+            autoFocus
           />
-          <button style={{ ...s.btn, background: '#111' }} type="submit" disabled={!draft.trim()}>
+          {error && <p className="error">{error}</p>}
+          <button className="btn btn--primary" type="submit" disabled={!draft.trim()}>
             Sign in
           </button>
         </form>
-        {error && <p style={s.err}>{error}</p>}
-      </div>
+      </main>
     )
   }
 
+  // ---------------------------------------------------------------- dashboard
+  const now = Date.now()
   return (
-    <div style={s.page}>
-      <h1>Pending approvals ({items.length})</h1>
-      {error && <p style={s.err}>{error}</p>}
-      {items.length === 0 && <p>Nothing waiting. This page refreshes every few seconds.</p>}
-
-      {items.map((item) => (
-        <div style={s.card} key={item.session_id}>
-          <strong>{item.action === 'cancel' ? 'Cancel order' : 'Refund order'} {item.order_id}</strong>
-          <div>Customer: {item.customer || 'unknown'}</div>
-          <ul>
-            {item.items.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          <div style={s.row}>
-            <button
-              style={{ ...s.btn, background: '#1b7f3b' }}
-              disabled={busyId === item.session_id}
-              onClick={() => decide(item.session_id, true)}
-            >
-              Approve
-            </button>
-            <button
-              style={{ ...s.btn, background: '#b00020' }}
-              disabled={busyId === item.session_id}
-              onClick={() => decide(item.session_id, false)}
-            >
-              Reject
-            </button>
+    <div className="shell">
+      <header className="topbar">
+        <div className="brand">
+          <div className="logo logo--sm">DK</div>
+          <div>
+            <strong>DemoKicks Admin</strong>
+            <span className="muted">Approvals</span>
           </div>
         </div>
-      ))}
+        <div className="topbar-right">
+          <span className="live" title="Refreshes every few seconds">
+            <i className={error ? 'dot dot--bad' : 'dot'} />
+            {error ? 'Offline' : updatedAt ? `Updated ${clock(updatedAt)}` : 'Connecting...'}
+          </span>
+          <button className="btn btn--ghost" onClick={signOut}>
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      <main className="content">
+        <section className="stats">
+          <div className="stat">
+            <span className="stat-num">{items.length}</span>
+            <span className="muted">Waiting for you</span>
+          </div>
+          <div className="stat">
+            <span className="stat-num">{history.filter((h) => h.approved).length}</span>
+            <span className="muted">Approved this session</span>
+          </div>
+          <div className="stat">
+            <span className="stat-num">{history.filter((h) => !h.approved).length}</span>
+            <span className="muted">Rejected this session</span>
+          </div>
+        </section>
+
+        {error && <p className="banner">{error}</p>}
+
+        <h2>Pending approvals</h2>
+        {items.length === 0 ? (
+          <div className="empty">
+            <div className="empty-icon">✓</div>
+            <strong>All caught up</strong>
+            <span className="muted">New cancel and refund requests show up here automatically.</span>
+          </div>
+        ) : (
+          <div className="list">
+            {items.map((item) => {
+              const meta = ACTION[item.action] ?? { label: item.action, cls: '' }
+              const busy = busyId === item.session_id
+              return (
+                <article className="card" key={item.session_id}>
+                  <div className="card-head">
+                    <span className={`badge ${meta.cls}`}>{meta.label}</span>
+                    <span className="muted small">
+                      {waitingText(now - (firstSeen.current[item.session_id] ?? now))} · chat {item.session_id.slice(0, 6)}
+                    </span>
+                  </div>
+                  <div className="order-id">{item.order_id}</div>
+                  <div className="muted">{item.customer || 'Unknown customer'}</div>
+                  <ul className="chips">
+                    {item.items.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                  <div className="actions">
+                    <button className="btn btn--approve" disabled={busy} onClick={() => decide(item, true)}>
+                      {busy ? 'Saving...' : 'Approve'}
+                    </button>
+                    <button className="btn btn--reject" disabled={busy} onClick={() => decide(item, false)}>
+                      Reject
+                    </button>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        )}
+
+        {history.length > 0 && (
+          <>
+            <h2>Recent decisions</h2>
+            <ul className="history">
+              {history.map((h) => (
+                <li key={`${h.id}-${h.at.getTime()}`}>
+                  <span className={h.approved ? 'pill pill--ok' : 'pill pill--no'}>{h.approved ? 'Approved' : 'Rejected'}</span>
+                  <span>
+                    {ACTION[h.action]?.label ?? h.action} · <strong>{h.orderId}</strong>
+                  </span>
+                  <span className="muted small">{clock(h.at)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </main>
+
+      <div className={toast ? 'toast toast--show' : 'toast'} role="status" aria-live="polite">
+        {toast}
+      </div>
     </div>
   )
 }

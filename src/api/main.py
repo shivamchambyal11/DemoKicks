@@ -2,10 +2,12 @@ import logging
 import os
 import secrets
 import uuid
+from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from src.agent import chat_turn, decide
 from src.config import setup_logging
@@ -21,9 +23,11 @@ ADMIN_KEY = os.getenv("ADMIN_KEY", "")
 
 app = FastAPI(title="Support Agent API")
 
+# Local dev only: any localhost / 127.0.0.1 port. In production the widget is served by
+# FastAPI itself (same origin), so no CORS is needed there.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -70,7 +74,7 @@ def chat(req: ChatRequest):
     if res.status == "pending_approval":
         PENDING[session_id] = res.pending
     # pending ka detail customer ko nahi bhejte, wo sirf admin ke liye hai
-        return ChatResponse(
+    return ChatResponse(
         session_id=session_id,
         reply=res.reply,
         status=res.status,
@@ -108,3 +112,11 @@ def approve(req: ApproveRequest):
 
 
 app.include_router(router)
+
+# Serve the built widget (web/dist) at "/" and the admin page at /admin.html.
+# This mount must stay LAST, otherwise it would shadow the routes above.
+DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
+if DIST.exists():
+    app.mount("/", StaticFiles(directory=DIST, html=True), name="web")
+else:
+    logger.warning("web/dist not found: run `npm run build` in web/ to serve the widget from FastAPI")
