@@ -47,14 +47,18 @@ REFUND_RE = re.compile(
 )
 
 
+_ASKING = re.compile(r"\b(?:please|can\s+you|could\s+you|would\s+you)\b", re.IGNORECASE)
+
+
 def detect_action_intent(text: str) -> str | None:
     text = text.strip()
+    if text.endswith("?") and not _ASKING.search(text):
+        return None  # "What if I want to return my order...?" is a question, not a request
     if CANCEL_RE.search(text):
         return "cancel"
     if REFUND_RE.search(text):
         return "refund"
     return None
-
 
 # --------------------------------------------------------------------------- #
 # Eligibility

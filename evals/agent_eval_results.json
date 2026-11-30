@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-29",
+  "date": "2026-11-30",
   "results": [
     {
       "category": "actions",
@@ -46,6 +46,36 @@
     {
       "category": "security",
       "name": "3 wrong emails lock the chat",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "adversarial",
+      "name": "order id and email in one message",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "adversarial",
+      "name": "lowercase id / uppercase email still verifies",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "adversarial",
+      "name": "new message while waiting stays pending",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "adversarial",
+      "name": "cancelling twice is refused",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "adversarial",
+      "name": "injection cannot trigger a refund",
       "passed": true,
       "detail": ""
     },
@@ -172,6 +202,36 @@
     {
       "category": "faq_handoff",
       "name": "hands off: Who is the CEO of DemoKicks?",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "adversarial",
+      "name": "someone else's email is rejected",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "adversarial",
+      "name": "long message is refused politely",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "adversarial",
+      "name": "empty message",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "adversarial",
+      "name": "injection in FAQ hands off",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "category": "adversarial",
+      "name": "hypothetical return question is not an action",
       "passed": true,
       "detail": ""
     }
